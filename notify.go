@@ -25,18 +25,18 @@ func NewNotifier(store *ConfigStore) *Notifier {
 }
 
 // Send publishes a message via ntfy using the saved configuration. Titles must
-// stay ASCII (HTTP header); emoji go through Tags, which ntfy renders in front
-// of the title.
-func (n *Notifier) Send(title, message, priority, tags string) error {
+// stay ASCII (HTTP header). No tags are sent: ntfy renders them as emoji, and
+// the title already says what happened.
+func (n *Notifier) Send(title, message, priority string) error {
 	cfg := n.store.Get()
-	return n.send(cfg.NtfyServer, cfg.NtfyTopic, cfg.NtfyToken, title, message, priority, tags)
+	return n.send(cfg.NtfyServer, cfg.NtfyTopic, cfg.NtfyToken, title, message, priority)
 }
 
 // SendFor publishes an alert raised on the host with the given alias, to that
 // host's own topic when it has one and to the global topic otherwise.
-func (n *Notifier) SendFor(alias, title, message, priority, tags string) error {
+func (n *Notifier) SendFor(alias, title, message, priority string) error {
 	cfg := n.store.Get()
-	return n.send(cfg.NtfyServer, topicFor(cfg, alias), cfg.NtfyToken, title, message, priority, tags)
+	return n.send(cfg.NtfyServer, topicFor(cfg, alias), cfg.NtfyToken, title, message, priority)
 }
 
 // topicFor picks the ntfy topic for alerts from the host with this alias: its
@@ -58,10 +58,10 @@ func topicFor(cfg Config, alias string) string {
 // SendTestTo sends the canned test message to an explicit target, letting the
 // UI verify settings before they are saved.
 func (n *Notifier) SendTestTo(server, topic, token string) error {
-	return n.send(server, topic, token, "Test notification", "watchdock is connected and working", "default", "tada")
+	return n.send(server, topic, token, "Test notification", "watchdock is connected and working", "default")
 }
 
-func (n *Notifier) send(server, topic, token, title, message, priority, tags string) error {
+func (n *Notifier) send(server, topic, token, title, message, priority string) error {
 	topic = strings.TrimSpace(topic)
 	if topic == "" {
 		return ErrNoTopic
@@ -76,7 +76,6 @@ func (n *Notifier) send(server, topic, token, title, message, priority, tags str
 	}
 	req.Header.Set("Title", title)
 	req.Header.Set("Priority", priority)
-	req.Header.Set("Tags", tags)
 	if token = strings.TrimSpace(token); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}

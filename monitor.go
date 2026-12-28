@@ -214,12 +214,12 @@ func (m *Monitor) onHealth(id, name, image, status string) {
 	if notifyUnhealthy {
 		m.send(id, name, "unhealthy",
 			"Container unhealthy", fmt.Sprintf("%s is unhealthy (image: %s)", m.subject(name), image),
-			"urgent", "rotating_light")
+			"high")
 	}
 	if notifyRecovered {
 		m.send(id, name, "recovered",
 			"Container recovered", fmt.Sprintf("%s is healthy again", m.subject(name)),
-			"default", "white_check_mark")
+			"low")
 	}
 }
 
@@ -245,11 +245,11 @@ func (m *Monitor) onDie(id, name, image string, exitCode int) {
 	if crashed {
 		m.send(id, name, "down",
 			"Container down", fmt.Sprintf("%s exited with code %d (image: %s)", m.subject(name), exitCode, image),
-			"high", "skull")
+			"high")
 	} else {
 		m.send(id, name, "stopped",
 			"Container stopped", fmt.Sprintf("%s exited with code %d (image: %s)", m.subject(name), exitCode, image),
-			"default", "octagonal_sign")
+			"low")
 	}
 }
 
@@ -265,7 +265,7 @@ func (m *Monitor) onStart(id, name, image string) {
 
 	m.send(id, name, "started",
 		"Container started", fmt.Sprintf("%s is up (image: %s)", m.subject(name), image),
-		"default", "arrow_forward")
+		"low")
 
 	if !pending {
 		return
@@ -285,7 +285,7 @@ func (m *Monitor) onStart(id, name, image string) {
 		if recovered {
 			m.send(id, name, "recovered",
 				"Container recovered", fmt.Sprintf("%s is back up", m.subject(name)),
-				"default", "white_check_mark")
+				"low")
 		}
 	})
 }
@@ -383,7 +383,7 @@ func (m *Monitor) isUnreachable() bool {
 
 // send applies the config toggles, ignore list, self-exclusion and cooldown,
 // then ships the notification without blocking the event loop.
-func (m *Monitor) send(id, name, kind, title, message, priority, tags string) {
+func (m *Monitor) send(id, name, kind, title, message, priority string) {
 	if m.selfHost != "" && strings.HasPrefix(id, m.selfHost) {
 		return
 	}
@@ -410,7 +410,7 @@ func (m *Monitor) send(id, name, kind, title, message, priority, tags string) {
 
 	log.Printf("[%s] notify [%s] %s: %s", m.host, kind, name, message)
 	go func() {
-		if err := m.notify.SendFor(m.host, title, message, priority, tags); err != nil {
+		if err := m.notify.SendFor(m.host, title, message, priority); err != nil {
 			log.Printf("[%s] notify [%s] %s failed: %v", m.host, kind, name, err)
 		}
 	}()
