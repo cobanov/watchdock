@@ -346,7 +346,7 @@ func handleTest(notifier *Notifier) http.HandlerFunc {
 		if strings.TrimSpace(body.NtfyTopic) != "" {
 			err = notifier.SendTestTo(body.NtfyServer, body.NtfyTopic, body.NtfyToken)
 		} else {
-			err = notifier.Send("Test notification", "watchdock is connected and working", "default", "tada")
+			err = notifier.Send("Test notification", "watchdock is connected and working", "default")
 		}
 		if err != nil {
 			// A missing topic is a caller/config problem (400); anything else is an
